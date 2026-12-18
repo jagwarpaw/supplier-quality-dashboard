@@ -10,6 +10,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const fmt = (n, d = 0) => n == null || Number.isNaN(n) ? "N/A" : Number(n).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x, d = 1) => x == null || Number.isNaN(x) ? "N/A" : fmt(x * 100, d) + "%";
 const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+const dLabel = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "N/A";
+const until = n => n < 0 ? `<span class="late">${-n} days overdue</span>` : n === 0 ? "today" : `in ${n} days`;
 const monthLabel = m => new Date(m + "-01").toLocaleString("en-GB", { month: "short", year: "2-digit" });
 const bandOf = s => s >= D.meta.settings.bands.green ? "green" : s >= D.meta.settings.bands.amber ? "amber" : "red";
 const BAND_LABEL = { green: "Green", amber: "Amber", red: "Red" };
@@ -90,7 +92,7 @@ function renderOverview() {
   const expiring = [];
   D.suppliers.filter(s => ids.has(s.id)).forEach(s => {
     if (s.certificate_expiry <= horizon) expiring.push({ s, what: `${s.certificate} certificate expires`, date: s.certificate_expiry });
-    if (s.next_audit <= horizon) expiring.push({ s, what: s.next_audit < TODAY ? "Surveillance audit overdue" : "Surveillance audit due", date: s.next_audit });
+    if (s.next_audit <= horizon) expiring.push({ s, what: "Surveillance audit", date: s.next_audit });
   });
   expiring.sort((a, b) => a.date.localeCompare(b.date));
 
@@ -115,15 +117,15 @@ function renderOverview() {
   <div class="grid two">
     <section>
       <h2>Needs attention, ${monthLabel(LATEST)}</h2>
-      ${attention.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Supplier</th><th class="n">Score</th><th class="n">Change</th><th>Band</th><th>Weakest</th></tr></thead><tbody>
+      ${attention.length ? `<div class="scroll paper" tabindex="0"><table><thead><tr><th>Supplier</th><th class="n">Score</th><th class="n">Change</th><th>Band</th><th>Weakest</th></tr></thead><tbody>
         ${attention.map(c => `<tr class="link" data-sid="${c.supplier}" tabindex="0"><td class="wrap">${esc(SUP[c.supplier].name)}<span class="sub">${esc(SUP[c.supplier].commodity)}, ${esc(SUP[c.supplier].country)}</span></td>
           <td class="n">${fmt(c.overall)}</td><td class="n">${sign(c.change)}</td>
           <td>${status(c.band)}</td><td>${driver(c)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="quiet">Nothing needs attention.</p>`}
     </section>
     <section>
       <h2>Certificates and audits, next 90 days</h2>
-      ${expiring.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Supplier</th><th>What</th><th>Date</th><th class="n">Days</th></tr></thead><tbody>
-        ${expiring.map(e => `<tr class="link" data-sid="${e.s.id}" tabindex="0"><td class="wrap">${esc(e.s.name)}<span class="sub">Criticality ${e.s.criticality}</span></td><td class="wrap">${esc(e.what)}</td><td>${e.date}</td><td class="n">${days(TODAY, e.date)}</td></tr>`).join("")}
+      ${expiring.length ? `<div class="scroll paper" tabindex="0"><table><thead><tr><th>Supplier</th><th>What</th><th>Date</th><th>When</th></tr></thead><tbody>
+        ${expiring.map(e => `<tr class="link" data-sid="${e.s.id}" tabindex="0"><td class="wrap">${esc(e.s.name)}<span class="sub">Criticality ${e.s.criticality}</span></td><td class="wrap">${esc(e.what)}</td><td>${dLabel(e.date)}</td><td>${until(days(TODAY, e.date))}</td></tr>`).join("")}
         </tbody></table></div>` : `<p class="quiet">Nothing due.</p>`}
     </section>
     <section class="chart"><h2>PPM, rolling 3 months</h2><div id="c-ppm"></div></section>
@@ -180,22 +182,22 @@ function renderScorecard() {
   <div class="grid gap">
     <section>
       <h2>SCARs${lateScars.length ? DOT : ""}</h2><p class="note">${scars.length ? `${openScars.length} open${lateScars.length ? `, ${lateScars.length} late` : ""}, ${scars.length} in 24 months` : "None in 24 months"}</p>
-      ${scars.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>SCAR</th><th>Defect</th><th>Issued</th><th>Stage</th><th>Stage due</th><th class="n">Days late</th></tr></thead><tbody>
+      ${scars.length ? `<div class="scroll paper" tabindex="0"><table><thead><tr><th>SCAR</th><th>Defect</th><th>Issued</th><th>Stage</th><th>Stage due</th><th>When</th></tr></thead><tbody>
         ${[...openScars, ...scars.filter(x => x.status !== "Open")].map(x => {
-          const late = x.status === "Open" ? Math.max(0, days(x.due[x.stage], TODAY)) : null;
-          return `<tr><td>${x.id}</td><td>${esc(x.category)}</td><td>${x.issued}</td><td>${stageName[x.stage]}</td><td>${x.status === "Open" ? x.due[x.stage] : x.closed}</td><td class="n">${late == null ? NA : late || "On time"}</td></tr>`;
+          const open = x.status === "Open";
+          return `<tr><td>${x.id}</td><td>${esc(x.category)}</td><td>${dLabel(x.issued)}</td><td>${stageName[x.stage]}</td><td>${open ? dLabel(x.due[x.stage]) : `${dLabel(x.closed)} (closed)`}</td><td>${open ? until(days(TODAY, x.due[x.stage])) : NA}</td></tr>`;
         }).join("")}</tbody></table></div>` : `<p class="quiet">No SCARs issued.</p>`}
     </section>
     <section>
       <h2>PPAP status by part${latePpaps.length ? DOT : ""}</h2>
-      ${ppaps.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Part</th><th>Reason</th><th>Status</th><th>Due</th><th>Submitted</th><th>Blocks</th></tr></thead><tbody>
-        ${ppaps.map(p => `<tr><td>${p.part}</td><td>${p.reason}</td><td>${p.status}</td><td>${p.due}</td><td>${p.submitted || NA}</td><td class="wrap">${p.blocks ? esc(p.blocks) : NA}</td></tr>`).join("")}</tbody></table></div>` : `<p class="quiet">No PPAPs in 24 months.</p>`}
+      ${ppaps.length ? `<div class="scroll paper" tabindex="0"><table><thead><tr><th>Part</th><th>Reason</th><th>Status</th><th>Due</th><th>Submitted</th><th>Blocks</th></tr></thead><tbody>
+        ${ppaps.map(p => `<tr><td>${p.part}</td><td>${p.reason}</td><td>${p.status}</td><td>${dLabel(p.due)}</td><td>${p.submitted ? dLabel(p.submitted) : NA}</td><td class="wrap">${p.blocks ? esc(p.blocks) : NA}</td></tr>`).join("")}</tbody></table></div>` : `<p class="quiet">No PPAPs in 24 months.</p>`}
     </section>
     <section>
       <h2>Certificate and audits${certDays < 0 || s.next_audit < TODAY ? DOT : ""}</h2>
-      <p class="note">${esc(s.certificate)}, expires ${s.certificate_expiry} (${certDays < 0 ? "expired" : certDays + " days"}). Next surveillance audit ${s.next_audit}${s.next_audit < TODAY ? `, ${days(s.next_audit, TODAY)} days overdue` : ""}.</p>
-      ${audits.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Date</th><th>Type</th><th>Result</th><th class="n">Major</th><th class="n">Minor</th><th class="n">Observations</th></tr></thead><tbody>
-        ${audits.map(a => `<tr><td>${a.date}</td><td>${a.type}</td><td>${a.result}</td><td class="n">${a.major}</td><td class="n">${a.minor}</td><td class="n">${a.observations}</td></tr>`).join("")}</tbody></table></div>` : `<p class="quiet">No audits recorded.</p>`}
+      <p class="note">${esc(s.certificate)} expires ${dLabel(s.certificate_expiry)} (${certDays < 0 ? "expired" : "in " + certDays + " days"}). Next surveillance audit ${dLabel(s.next_audit)}${s.next_audit < TODAY ? `, ${days(s.next_audit, TODAY)} days overdue` : ""}.</p>
+      ${audits.length ? `<div class="scroll paper" tabindex="0"><table><thead><tr><th>Date</th><th>Type</th><th>Result</th><th class="n">Major</th><th class="n">Minor</th><th class="n">Observations</th></tr></thead><tbody>
+        ${audits.map(a => `<tr><td>${dLabel(a.date)}</td><td>${a.type}</td><td>${a.result}</td><td class="n">${a.major}</td><td class="n">${a.minor}</td><td class="n">${a.observations}</td></tr>`).join("")}</tbody></table></div>` : `<p class="quiet">No audits recorded.</p>`}
     </section>
   </div>`;
   const ms = cards.map(c => c.month);
