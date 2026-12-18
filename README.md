@@ -7,7 +7,7 @@ A monitoring and decision tool for a Supplier Quality leader in EMEA: supplier s
 ## Principles
 
 - The dashboard only shows. It never decides; judgement stays with the person reading it.
-- A missing value says "No data", never a guess.
+- A missing value shows "N/A", never a blank or a guess.
 - One pull request per change, each with a rollback.
 
 ## Run it locally

@@ -7,8 +7,8 @@ let D, TODAY, MONTHS, LATEST, SUP;
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmt = (n, d = 0) => n == null || Number.isNaN(n) ? "No data" : Number(n).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
-const pct = (x, d = 1) => x == null || Number.isNaN(x) ? "No data" : fmt(x * 100, d) + "%";
+const fmt = (n, d = 0) => n == null || Number.isNaN(n) ? "N/A" : Number(n).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x, d = 1) => x == null || Number.isNaN(x) ? "N/A" : fmt(x * 100, d) + "%";
 const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
 const monthLabel = m => new Date(m + "-01").toLocaleString("en-GB", { month: "short", year: "2-digit" });
 const bandOf = s => s >= D.meta.settings.bands.green ? "green" : s >= D.meta.settings.bands.amber ? "amber" : "red";
@@ -110,7 +110,7 @@ function renderOverview() {
       <p class="hint">Red suppliers, and suppliers that dropped from green to amber this month. Click a row for the scorecard.</p>
       ${attention.length ? `<table><thead><tr><th>Supplier</th><th>Commodity</th><th class="num">Score</th><th class="num">Change</th><th>Band</th><th>Weakest</th></tr></thead><tbody>
         ${attention.map(c => `<tr class="link" data-sid="${c.supplier}"><td class="wrap">${esc(SUP[c.supplier].name)}<br><span class="hint">${esc(SUP[c.supplier].country)}</span></td>
-          <td>${esc(SUP[c.supplier].commodity)}</td><td class="num">${fmt(c.overall)}</td><td class="num">${c.change == null ? "No data" : (c.change > 0 ? "+" : "") + fmt(c.change)}</td>
+          <td>${esc(SUP[c.supplier].commodity)}</td><td class="num">${fmt(c.overall)}</td><td class="num">${c.change == null ? "N/A" : (c.change > 0 ? "+" : "") + fmt(c.change)}</td>
           <td>${status(c.band)}</td><td>${driver(c)}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No supplier is red or newly amber in this selection.</p>`}
     </div>
     <div class="card">
@@ -188,7 +188,7 @@ function renderScorecard() {
     <div class="card">
       <h2>PPAP status by part</h2><p class="hint">Most recent first.</p>
       ${ppaps.length ? `<table><thead><tr><th>Part</th><th>Reason</th><th>Status</th><th>Due</th><th>Submitted</th><th>Blocks</th></tr></thead><tbody>
-        ${ppaps.map(p => `<tr><td>${p.part}</td><td>${p.reason}</td><td>${p.status}</td><td>${p.due}</td><td>${p.submitted || "Not yet"}</td><td>${esc(p.blocks || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No PPAPs in 24 months.</p>`}
+        ${ppaps.map(p => `<tr><td>${p.part}</td><td>${p.reason}</td><td>${p.status}</td><td>${p.due}</td><td>${p.submitted || "N/A"}</td><td>${esc(p.blocks || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No PPAPs in 24 months.</p>`}
     </div>
   </div>`;
   const ms = cards.map(c => c.month);
