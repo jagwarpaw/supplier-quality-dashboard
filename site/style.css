@@ -1,0 +1,119 @@
+/* Supplier Quality EMEA. The Plutus web app's theme and rules, taken over as they are (Remi, 2026-12-18: "leverage the design and visual we made for Plutus").
+   Argos: dark brown and parchment, system fonts only, no outside requests. Design charter (Notion, Home / Design charter), adapted for work: figures visible.
+   --signal, terracotta, means one thing: this needs you. Only one small dot wears it. Inside a room a state is said by its word, its shape and its brightness.
+   --warn, a quiet amber, means one thing: do not fully trust this (stale, missing, placeholder). */
+:root{color-scheme:dark;--bg:#1e0f07;--panel:#2a1710;--panel2:#36211a;--line:rgba(240,232,216,.1);--ink:#f0e8d8;--muted:#c8b89a;--acc:#dcd0b9;--strong:#f7f3ea;
+  --warn:#c8a45c;--signal:#c2553f;--horizon:#544034;--path:#8a7060;--ok:#8fae7e;--near:#db9152;--over:#d58a92;--shadow:rgba(0,0,0,.6)}
+/* Motion (Plutus build 10.6, after Emil Kowalski): each motion explains a change, at most 300 ms, only transform, scale or opacity. */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--t-press:120ms;--t-hover:150ms;--t-pop:160ms}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+svg.g{display:block;width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* the header: the mark, the rooms, the date of the data */
+.top{display:flex;align-items:center;gap:18px;width:100%;max-width:1240px;margin:0 auto;padding:14px max(5vw,16px) 0;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none}
+.mark svg.g{width:30px;height:30px;stroke-width:1.6}
+.mark b{font-weight:400;font-size:17px;letter-spacing:.01em}
+.rooms{display:flex;gap:4px;margin-left:auto}
+.rooms button{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;border-bottom:1px solid transparent}
+.rooms button[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+
+/* the filters, one row above the charts */
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;width:100%;max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 0}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.filters select{font:inherit;font-size:14px;height:36px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+
+main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 40px}
+.grid{display:grid;gap:40px 56px}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 32px}
+@media (max-width:999px){.two,.three{grid-template-columns:minmax(0,1fr)}}
+section{min-width:0}
+h2{font-size:15px;font-weight:400;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:10px}
+h3{font-size:13px;font-weight:400;color:var(--muted);margin:0 0 4px}
+.note{font-size:13px;color:var(--muted);margin:-6px 0 12px}
+.quiet{color:var(--muted);font-size:14px;margin:0;padding:14px 0;border-top:1px solid var(--line)}
+
+/* the figures of the base: no boxes, one line under them */
+.figs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:24px;padding-bottom:22px;margin-bottom:36px;border-bottom:1px solid var(--line)}
+.fg .l{font-size:13px;color:var(--muted);display:flex;align-items:center}
+.fg .v{font-size:30px;font-weight:300;line-height:1.25;font-variant-numeric:tabular-nums;margin-top:4px}
+.fg .d{font-size:13px;color:var(--muted);min-height:1.5em}
+@media (max-width:999px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.fg .v{font-size:24px}}
+
+/* one signal: a small terracotta dot with a thin ring of background */
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 2px var(--bg);margin-left:8px;flex:none}
+
+/* tables (Plutus .data) */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td.wrap{white-space:normal}
+.n{text-align:right}
+td .sub{display:block;font-size:13px;color:var(--muted)}
+tr.link{cursor:pointer}
+tr.link td:first-child{color:var(--ink)}
+.na{color:var(--muted)}
+@media (max-width:640px){table{font-size:13px}th,td{padding:7px 6px}td{white-space:normal}}
+
+/* a band in real colour (Remi, 2026-12-18: this audience scans for red and amber): a filled pill with its word. Never the terracotta of the dot. */
+:root{--green:#2e7d46;--amber:#e2a72e;--red:#b3263a}
+.band{display:inline-block;padding:1px 10px;border-radius:999px;font-size:13px;font-weight:600;line-height:20px;white-space:nowrap;color:#fff;background:var(--c)}
+.band.green{--c:var(--green)}.band.amber{--c:var(--amber);color:var(--bg)}.band.red{--c:var(--red)}
+.late{color:var(--red);font-weight:600}
+
+/* paper: the tables that are read, light parchment with dark brown ink, like documents laid on a dark desk; charts and figures stay on the dark */
+.paper table{background:#efe6d6;color:#2a1710;border-color:transparent;font-size:15px;line-height:1.45}
+.paper th{color:#5e4a3d;border-bottom:1px solid rgba(30,15,7,.18)}
+.paper td{border-bottom:1px solid rgba(30,15,7,.1);padding:11px 14px}
+.paper th{padding:10px 14px}
+.paper td .sub,.paper .na{color:#5e4a3d}
+.paper tr.link td:first-child{color:#2a1710;font-weight:600}
+.paper .late{color:var(--red)}
+.paper :focus-visible{outline-color:#2a1710}
+@media (hover:hover) and (pointer:fine){.paper tr.link:hover td{background:#e4d8c3}}
+
+/* the supplier header */
+.who{display:flex;gap:24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding-bottom:22px;margin-bottom:36px;border-bottom:1px solid var(--line)}
+.who h1{font-size:28px;font-weight:400;line-height:1.15;margin:0 0 6px}
+.who p{margin:0;font-size:14px;color:var(--muted)}
+.who .fg{text-align:right}
+.who .fg .v{font-size:44px}
+@media (max-width:640px){.who h1{font-size:24px}.who .fg{text-align:left}}
+
+/* charts: one quiet line, the rules dashed, the horizon at the foot */
+.chart svg{display:block;overflow:visible}
+.chart text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.chart .grid-l{stroke:var(--line)}
+.chart .base{stroke:var(--horizon)}
+.chart .rule{stroke:var(--path);stroke-dasharray:3 5}
+.chart .ln{fill:none;stroke:var(--acc);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.chart .xh{stroke:var(--path)}
+.chart .pt{fill:var(--ink);stroke:var(--bg);stroke-width:1.5}
+.chart .hit{fill:transparent}
+.toggle{font:inherit;font-size:13px;color:var(--muted);background:none;border:0;padding:6px 0;margin-top:4px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--path);text-underline-offset:4px}
+.tbl{margin-top:6px}
+.tip{position:fixed;z-index:10;pointer-events:none;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;line-height:1.5;box-shadow:0 12px 32px var(--shadow);white-space:nowrap;animation:appear var(--t-pop) var(--ease-out)}
+.tip b{font-weight:400;color:var(--muted)}
+
+footer{width:100%;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 28px;font-size:12px;color:var(--muted)}
+footer .warn,.warn{color:var(--warn)}
+
+/* what answers the pointer: only a real one, a mouse or a trackpad; a finger leaves nothing behind */
+button,.mark{transition:color var(--t-hover) ease,scale var(--t-press) var(--ease-out)}
+button:active,.mark:active{scale:.97}
+@media (hover:hover) and (pointer:fine){
+  .rooms button:hover,.toggle:hover,.mark:hover{color:var(--ink)}
+  tr.link:hover td{background:var(--panel2)}
+}
+@keyframes appear{from{opacity:0;scale:.97}to{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){:active{scale:none!important}.tip{animation:none}}
+.gap{margin-top:44px}

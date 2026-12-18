@@ -1,0 +1,11 @@
+{
+  "_note": "Placeholders until Nik's discovery call. Change here, then rerun generate.py.",
+  "seed": 13485,
+  "today": "2026-12-18",
+  "months": 24,
+  "weights": {"quality": 0.5, "delivery": 0.3, "responsiveness": 0.2},
+  "bands": {"green": 85, "amber": 70},
+  "scar_stage_days": {"containment": 2, "root_cause": 30, "corrective_action": 60, "effectiveness": 90},
+  "quality_ppm_zero_score": 5000,
+  "otd_zero_score": 0.70
+}
