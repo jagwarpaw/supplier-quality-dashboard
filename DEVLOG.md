@@ -1,0 +1,13 @@
+# Builder's log: supplier quality dashboard
+
+One entry per meaningful build session, newest first, written so the story can be told six months later to someone who was not there. Same fields as the Plutus Builder's Log. The Odyssey Builder's Log in Notion keeps an index row that links here.
+
+## 2026-12-18 build 1, fake data, the EMEA overview and the supplier scorecard
+
+- **Trying to:** start the dashboard that was queued behind the Plutus web app. The aim is a first working view on fictional data before the discovery call with the domain expert, so the call stays about his week and not about a demo.
+- **Built or changed:** a fixed-seed generator for 25 fictional supplier sites in 8 EMEA countries over 24 months (about 6,000 lots, 144 NCs, 56 SCARs, 59 PPAPs, 30 audits, 600 monthly scorecards), with five planted stories. Two views in plain HTML and JavaScript: EMEA overview and supplier scorecard, with filters, hover tooltips, a table view per chart, and light and dark mode.
+- **Decision and why:** own private repository, same pattern as plutus-app (Remi, 18 Dec), so the build skill grows and nothing is rebuilt later. Weights, bands and 8D times live in generator/settings.json as placeholders until the expert confirms them, because the scoring must not look settled when it is not. No build step and system fonts only, as in Plutus build 1. The expert is not pressed: he joins on 22 Dec at the earliest, most likely after the holidays (Remi, 18 Dec).
+- **Problem hit:** the first data run made 11 of 25 suppliers red and 260 NCs, against a plan of about 120: one rejected lot in ten turned the lot acceptance score to half, and monthly on-time delivery on ten lots swung wildly. The planted stories also depended on the random stream, so a small change elsewhere moved the plastics supplier from green to amber at the start of its slide. Review against the Plutus method found five gaps: no DEVLOG, inline CSS that a `default-src 'self'` policy would block, "–" shown for missing values, no phone check, and the Design charter not applied.
+- **How solved:** NC rate and reject size recalibrated to the plan, delivery measured on a rolling 3 months, the delivery zero point moved to 70%. Story suppliers no longer draw on the shared random slow-down, so their stories hold whatever else changes. CSS moved to style.css, no style attributes left, `_headers` and `wrangler.jsonc` added and the page tested under the same policy; missing values say "No data"; phone layout checked at 390 px.
+- **Next:** Remi's call on how the Design charter applies, then review and merge. Then hosting on Cloudflare behind Access, and Build 2 (SCAR and PPAP trackers).
+- **Links:** PR #1; Decision Log rows of 2026-12-18 (Nik timing, own repository).

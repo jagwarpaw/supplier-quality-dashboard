@@ -7,15 +7,15 @@ let D, TODAY, MONTHS, LATEST, SUP;
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmt = (n, d = 0) => n == null ? "–" : Number(n).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
-const pct = (x, d = 1) => x == null ? "–" : fmt(x * 100, d) + "%";
+const fmt = (n, d = 0) => n == null || Number.isNaN(n) ? "No data" : Number(n).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x, d = 1) => x == null || Number.isNaN(x) ? "No data" : fmt(x * 100, d) + "%";
 const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
 const monthLabel = m => new Date(m + "-01").toLocaleString("en-GB", { month: "short", year: "2-digit" });
 const bandOf = s => s >= D.meta.settings.bands.green ? "green" : s >= D.meta.settings.bands.amber ? "amber" : "red";
 const BAND_LABEL = { green: "Green", amber: "Amber", red: "Red" };
 const status = b => `<span class="status ${b}"><i></i>${BAND_LABEL[b]}</span>`;
 
-fetch("data.json").then(r => r.json()).then(data => {
+fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
   D = data;
   TODAY = D.meta.generated_for;
   MONTHS = D.meta.months;
@@ -25,6 +25,8 @@ fetch("data.json").then(r => r.json()).then(data => {
   document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
   const h = location.hash.slice(1).split("/");
   if (h[0] === "scorecard" && SUP[h[1]]) { S.supplier = h[1]; go("scorecard"); } else go("overview");
+}).catch(() => {
+  $("#main").innerHTML = `<div class="card"><h2>No data</h2><p class="hint">The data file could not be read, so nothing is shown rather than a guess.</p></div>`;
 });
 
 function go(view, supplier) {
@@ -102,13 +104,13 @@ function renderOverview() {
     ${tile("PPAPs pending", pending.length, `${pending.filter(p => p.due < TODAY).length} past due date`)}
     ${tile("Due in the next 90 days", expiring.length, "certificates and audits")}
   </div>
-  <div class="grid two" style="margin-top:14px">
+  <div class="grid two gap-top">
     <div class="card">
       <h2>Needs attention in ${monthLabel(LATEST)}</h2>
       <p class="hint">Red suppliers, and suppliers that dropped from green to amber this month. Click a row for the scorecard.</p>
       ${attention.length ? `<table><thead><tr><th>Supplier</th><th>Commodity</th><th class="num">Score</th><th class="num">Change</th><th>Band</th><th>Weakest</th></tr></thead><tbody>
         ${attention.map(c => `<tr class="link" data-sid="${c.supplier}"><td class="wrap">${esc(SUP[c.supplier].name)}<br><span class="hint">${esc(SUP[c.supplier].country)}</span></td>
-          <td>${esc(SUP[c.supplier].commodity)}</td><td class="num">${fmt(c.overall)}</td><td class="num">${c.change == null ? "–" : (c.change > 0 ? "+" : "") + fmt(c.change)}</td>
+          <td>${esc(SUP[c.supplier].commodity)}</td><td class="num">${fmt(c.overall)}</td><td class="num">${c.change == null ? "No data" : (c.change > 0 ? "+" : "") + fmt(c.change)}</td>
           <td>${status(c.band)}</td><td>${driver(c)}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No supplier is red or newly amber in this selection.</p>`}
     </div>
     <div class="card">
@@ -144,17 +146,17 @@ function renderScorecard() {
 
   $("#main").innerHTML = `
   <div class="card">
-    <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">
-      <div style="flex:1;min-width:260px">
-        <h2 style="font-size:17px">${esc(s.name)}</h2>
-        <p class="hint" style="margin:0">${esc(s.id)} · ${esc(s.country)} · ${esc(s.commodity)} · criticality ${s.criticality} · ${esc(s.status)} · owner ${esc(s.owner)}</p>
+    <div class="sc-head">
+      <div class="sc-id">
+        <h2 class="sc-name">${esc(s.name)}</h2>
+        <p class="hint flush">${esc(s.id)} · ${esc(s.country)} · ${esc(s.commodity)} · criticality ${s.criticality} · ${esc(s.status)} · owner ${esc(s.owner)}</p>
         ${s.story ? `<p class="story">Planted story in the fictional data: ${esc(s.story)}</p>` : ""}
       </div>
-      <div class="tile" style="text-align:right"><div class="label">Overall score, ${monthLabel(LATEST)}</div>
+      <div class="tile sc-score"><div class="label">Overall score, ${monthLabel(LATEST)}</div>
         <div class="value">${fmt(now.overall)}</div><div>${status(now.band)} <span class="delta">${now.change == null ? "" : (now.change > 0 ? "+" : "") + fmt(now.change) + " vs last month"}</span></div></div>
     </div>
   </div>
-  <div class="grid two" style="margin-top:14px">
+  <div class="grid two gap-top">
     <div class="card"><h2>Overall score</h2><p class="hint">24 months. Dashed lines are the band limits (green ${settings.bands.green}, amber ${settings.bands.amber}).</p><div id="c-overall"></div></div>
     <div class="card"><h2>What drives the score</h2><p class="hint">Weights ${settings.weights.quality * 100} / ${settings.weights.delivery * 100} / ${settings.weights.responsiveness * 100}, placeholders until confirmed.</p><div id="c-sub"></div></div>
     <div class="card">
@@ -186,7 +188,7 @@ function renderScorecard() {
     <div class="card">
       <h2>PPAP status by part</h2><p class="hint">Most recent first.</p>
       ${ppaps.length ? `<table><thead><tr><th>Part</th><th>Reason</th><th>Status</th><th>Due</th><th>Submitted</th><th>Blocks</th></tr></thead><tbody>
-        ${ppaps.map(p => `<tr><td>${p.part}</td><td>${p.reason}</td><td>${p.status}</td><td>${p.due}</td><td>${p.submitted || "–"}</td><td>${esc(p.blocks || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No PPAPs in 24 months.</p>`}
+        ${ppaps.map(p => `<tr><td>${p.part}</td><td>${p.reason}</td><td>${p.status}</td><td>${p.due}</td><td>${p.submitted || "Not yet"}</td><td>${esc(p.blocks || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No PPAPs in 24 months.</p>`}
     </div>
   </div>`;
   const ms = cards.map(c => c.month);
@@ -209,7 +211,7 @@ function lineChart(el, months, series, o) {
   const x = i => m.l + (W - m.l - m.r) * (months.length === 1 ? 0.5 : i / (months.length - 1));
   const y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo));
   const ticks = [0, 0.5, 1].map(t => lo + (hi - lo) * t);
-  const step = Math.ceil(months.length / 6);
+  const step = Math.ceil(months.length / Math.max(2, Math.floor((W - m.l - m.r) / 64)));
   let svg = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(series.map(s => s.name).join(", "))} by month">`;
   ticks.forEach(t => svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${o.fmt(t)}</text>`);
   (o.rules || []).forEach(r => svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(r)}" y2="${y(r)}" stroke="var(--text-secondary)" stroke-dasharray="3 4" opacity=".6"/><text x="${W - m.r + 6}" y="${y(r) + 4}">${r === D.meta.settings.bands.green ? "green " : "amber "}${r}</text>`);
@@ -221,12 +223,12 @@ function lineChart(el, months, series, o) {
   if (series.length > 1) {   // direct labels at line ends, nudged apart
     const ends = series.map(s => ({ s, yy: y(s.values[s.values.length - 1]) })).sort((a, b) => a.yy - b.yy);
     for (let i = 1; i < ends.length; i++) if (ends[i].yy - ends[i - 1].yy < 13) ends[i].yy = ends[i - 1].yy + 13;
-    ends.forEach(e => svg += `<text x="${W - m.r + 6}" y="${e.yy + 4}" style="fill:var(--text-primary)">${esc(e.s.name)}</text>`);
+    ends.forEach(e => svg += `<text x="${W - m.r + 6}" y="${e.yy + 4}" class="end-label">${esc(e.s.name)}</text>`);
   }
   svg += `<line class="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" opacity="0" />`;
   series.forEach((s, k) => svg += `<circle class="dot${k}" r="4" fill="${s.color}" stroke="var(--surface-1)" stroke-width="2" opacity="0"/>`);
   svg += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/></svg>`;
-  el.innerHTML = (o.legend ? `<div class="legend">${series.map(s => `<span style="--c:${s.color}">${esc(s.name)}</span>`).join("")}</div>` : "") + svg +
+  el.innerHTML = (o.legend ? `<div class="legend">${series.map(s => `<span class="key s${series.indexOf(s) + 1}">${esc(s.name)}</span>`).join("")}</div>` : "") + svg +
     `<button class="toggle">Show as table</button><div class="tbl" hidden></div>`;
   const root = el.querySelector("svg"), tip = $("#tip"), xh = root.querySelector(".xh");
   root.querySelector("rect").addEventListener("mousemove", ev => {
