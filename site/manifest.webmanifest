@@ -1,0 +1,13 @@
+{
+  "name": "Supplier Quality EMEA",
+  "short_name": "Suppliers",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e0f07",
+  "theme_color": "#1e0f07",
+  "icons": [
+    { "src": "/icons/sq.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icons/sq-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/sq-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -2,6 +2,16 @@
 
 One entry per meaningful build session, newest first, written so the story can be told six months later to someone who was not there. Same fields as the Plutus Builder's Log. The Odyssey Builder's Log in Notion keeps an index row that links here.
 
+## 2026-12-18 (Draft) build 2, hosting behind a login
+
+- **Trying to:** put the dashboard at a real address that only allowed people can open, the same way as Plutus.
+- **Built or changed:** wrangler.jsonc names the Worker "suppliers", keeps the workers.dev address and turns off preview addresses. A home-screen icon (site/icons/, the mark on the Argos background) and site/manifest.webmanifest, linked with crossorigin="use-credentials" so the browser sends the Access login cookie. The 404 page reads the stylesheet from the root. No Worker code, no secrets: static files only, because the data is fictional.
+- **Problem hit:** the first address, supplier-quality-dashboard.remi-yahou.workers.dev, was too long (Remi). Only the first word can change: remi-yahou is the account's workers.dev subdomain, shared with Plutus.
+- **How solved:** the Worker is named "suppliers" (Remi's pick on 18 Dec, out of suppliers, sq and sqe). A neutral subdomain or an own domain stays open for later; changing the subdomain would also move the Plutus address.
+- **Decision and why:** same hosting as Plutus (Cloudflare Worker with static assets, Cloudflare Access with Remi's email only), so nothing new to learn or pay for. Nik is added to the Access policy only when Remi decides.
+- **Next:** Remi connects the repository in Cloudflare and sets up Access; then the checks (login page when logged out, dashboard when logged in, headers live). Then Build 3, the SCAR tracker.
+- **Links:** PR #2.
+
 ## 2026-12-18 build 1, fake data, the EMEA overview and the supplier scorecard
 
 - **Trying to:** start the dashboard that was queued behind the Plutus web app. The aim is a first working view on fictional data before the discovery call with the domain expert, so the call stays about his week and not about a demo.
@@ -14,5 +24,5 @@ One entry per meaningful build session, newest first, written so the story can b
 - **Problem hit (design):** this thread could not read plutus-app until Remi added it to the Claude app (add_repo: "you don't have access"). The five Plutus colours for kinds of item failed the colour check as chart series: "Chroma floor below floor" and "Normal-vision floor ... ΔE 11.7 (normal), below 15". The default chart blue, orange and aqua passed, but the orange sat next to the terracotta of the signal. On the laptop the SCAR, PPAP and audit tables were cut in a half-width column.
 - **How solved (design):** one series per chart, so no series colour is needed at all. The three tables take the full width; on a phone they scroll sideways inside their own frame.
 - **Variant B, chosen by Remi (18 Dec, 19:21):** a quality team scans for red and for who owns it, where Plutus is read slowly by one person, so colour has a job here. Bands are filled pills: green #2e7d46, amber #e2a72e, and a crimson red #b3263a, picked so it does not look like the terracotta dot. Reading tables (Needs attention, Certificates and audits, SCARs, PPAPs, audits) sit on light parchment #efe6d6 with dark brown ink, 15 px text and more space between rows; the KPI table, the key figures and the charts stay dark. Dates read "25 Nov 2026", and a When column says "in 17 days" or, in red, "23 days overdue". Contrast measured: ink on paper 13.8 to 1, secondary text on paper 6.7, white on green 5.1, white on red 6.5, dark on amber 8.7.
-- **Next:** Remi reviews and merges. Then hosting on Cloudflare behind Access, and Build 2 (SCAR and PPAP trackers).
+- **Next:** merged by Remi on 18 Dec (PR #1, merge a634409). Then hosting on Cloudflare behind Access, and Build 2 (SCAR and PPAP trackers).
 - **Links:** PR #1; Decision Log rows of 2026-12-18 (Nik timing, own repository).

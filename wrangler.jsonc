@@ -1,11 +1,15 @@
-// Cloudflare Worker serving the static site, same pattern as plutus-app.
-// Access (login) is set in the Cloudflare dashboard, not here.
+// Cloudflare Worker serving the static site, same pattern as plutus-app (static assets only: no Worker code, no secrets, fictional data).
+// The name must match the Worker name in the Cloudflare dashboard, or the build fails. Address: suppliers.remi-yahou.workers.dev (Remi, 2026-12-18).
+// Access (the login) is set in the Cloudflare dashboard, not here.
 {
-  "name": "supplier-quality-dashboard",
+  "name": "suppliers",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./site",
     "not_found_handling": "404-page"
   },
+  // Keep the workers.dev address: it is the one behind Cloudflare Access.
+  "workers_dev": true,
+  // No version or preview addresses: they would sit outside the Access login.
   "preview_urls": false
 }
