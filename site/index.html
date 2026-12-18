@@ -3,25 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1e0f07">
 <title>Supplier Quality EMEA</title>
 <meta name="claude:search" content="A supplier quality dashboard for an EMEA supply base, built on fictional data. Shows KPI tiles, suppliers in the red, certificates and audits coming due, PPM and delivery trends, and a per-supplier scorecard with score history, SCARs and PPAPs. Similar to a supplier scorecard or vendor performance dashboard.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="viz-root">
-  <header>
-    <h1>Supplier Quality EMEA</h1>
-    <span class="sub" id="asof"></span>
-    <nav>
-      <button data-view="overview" aria-current="page">EMEA overview</button>
-      <button data-view="scorecard">Supplier scorecard</button>
-    </nav>
-  </header>
-  <div class="filters" id="filters"></div>
-  <main id="main"></main>
-  <p class="fictional">Fictional data. Weights, bands and 8D times are placeholders.</p>
-  <div class="tip" id="tip"></div>
-</div>
+<header class="top">
+  <a class="mark" href="#overview" aria-label="Supplier Quality EMEA, overview"><svg class="g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.3l2.5 2.5 4.8-5.3"/></svg><b>Supplier Quality EMEA</b></a>
+  <nav class="rooms" aria-label="Rooms">
+    <button type="button" data-view="overview" aria-current="page"><svg class="g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="17" r="2"/><path d="M8 7h8M7 9l4 6.3M17 9l-4 6.3"/></svg>Supply base</button>
+    <button type="button" data-view="scorecard"><svg class="g" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="12" r="8.5"/></svg>Supplier</button>
+  </nav>
+</header>
+<div class="filters" id="filters"></div>
+<main id="main"></main>
+<footer><p><span id="asof"></span> Fictional suppliers and data. <span class="warn">Weights, bands and 8D times are placeholders.</span></p></footer>
+<div class="tip" id="tip" hidden></div>
 <script src="app.js"></script>
 </body>
 </html>

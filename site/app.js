@@ -13,7 +13,10 @@ const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
 const monthLabel = m => new Date(m + "-01").toLocaleString("en-GB", { month: "short", year: "2-digit" });
 const bandOf = s => s >= D.meta.settings.bands.green ? "green" : s >= D.meta.settings.bands.amber ? "amber" : "red";
 const BAND_LABEL = { green: "Green", amber: "Amber", red: "Red" };
-const status = b => `<span class="status ${b}"><i></i>${BAND_LABEL[b]}</span>`;
+const status = b => `<span class="band ${b}"><i aria-hidden="true"></i>${BAND_LABEL[b]}</span>`;
+const NA = `<span class="na">N/A</span>`;
+const DOT = `<i class="dot" role="img" aria-label="Needs you" title="Needs you"></i>`;
+const sign = n => n == null ? "N/A" : (n > 0 ? "+" : "") + fmt(n);
 
 fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
   D = data;
@@ -21,19 +24,23 @@ fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.js
   MONTHS = D.meta.months;
   LATEST = MONTHS[MONTHS.length - 1];
   SUP = Object.fromEntries(D.suppliers.map(s => [s.id, s]));
-  $("#asof").textContent = `Data to ${new Date(TODAY).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
-  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
-  const h = location.hash.slice(1).split("/");
-  if (h[0] === "scorecard" && SUP[h[1]]) { S.supplier = h[1]; go("scorecard"); } else go("overview");
+  $("#asof").textContent = `Data to ${new Date(TODAY).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.`;
+  document.querySelectorAll(".rooms button").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
+  route();
+  window.addEventListener("hashchange", route);
 }).catch(() => {
-  $("#main").innerHTML = `<div class="card"><h2>No data</h2><p class="hint">The data file could not be read, so nothing is shown rather than a guess.</p></div>`;
+  $("#main").innerHTML = `<h2>No data</h2><p class="quiet">The data file could not be read, so nothing is shown rather than a guess.</p>`;
 });
 
+function route() {
+  const h = location.hash.slice(1).split("/");
+  if (h[0] === "scorecard" && SUP[h[1]]) { S.supplier = h[1]; go("scorecard"); } else go("overview");
+}
 function go(view, supplier) {
   S.view = view;
   if (supplier) S.supplier = supplier;
-  document.querySelectorAll("nav button").forEach(b => b.toggleAttribute("aria-current", b.dataset.view === view) || b.removeAttribute("aria-current"));
-  document.querySelectorAll("nav button").forEach(b => b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  document.querySelectorAll(".rooms button").forEach(b => b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  document.title = view === "scorecard" && S.supplier ? `${SUP[S.supplier].name} | Supplier Quality EMEA` : "Supply base | Supplier Quality EMEA";
   history.replaceState(null, "", view === "scorecard" && S.supplier ? `#scorecard/${S.supplier}` : "#overview");
   renderFilters();
   render();
@@ -93,38 +100,39 @@ function renderOverview() {
     .sort((a, b) => a.overall - b.overall);
   const driver = c => [["Quality", c.quality], ["Delivery", c.delivery], ["Responsiveness", c.responsiveness]].sort((a, b) => a[1] - b[1])[0][0];
 
-  const tile = (label, value, delta, signal) => `<div class="card tile"><div class="label">${label}${signal ? '<i class="dot" title="Needs attention" aria-label="Needs attention"></i>' : ""}</div><div class="value">${value}</div><div class="delta">${delta || "&nbsp;"}</div></div>`;
+  const fig = (label, value, delta, signal) => `<div class="fg"><div class="l">${label}${signal ? DOT : ""}</div><div class="v">${value}</div><div class="d">${delta || ""}</div></div>`;
   const ppmNow = ppm(n), ppmPrev = ppm(n - 1), otdNow = otd(n), otdPrev = otd(n - 1);
+  const late = overdue.length, pastDue = pending.filter(p => p.due < TODAY).length, overdueDates = expiring.filter(e => e.date < TODAY).length;
   $("#main").innerHTML = `
-  <div class="grid tiles">
-    ${tile("PPM, 3 months", fmt(ppmNow), ppmPrev != null ? `${fmt(ppmPrev)} last month` : "")}
-    ${tile("On-time delivery, 3 months", pct(otdNow), otdPrev != null ? `${pct(otdPrev)} last month` : "")}
-    ${tile("Open SCARs", open.length, "")}
-    ${tile("SCARs late", overdue.length, overdue.length ? `oldest ${Math.max(...overdue.map(s => days(s.due[s.stage], TODAY)))} days` : "", overdue.length > 0)}
-    ${tile("PPAPs pending", pending.length, pending.some(p => p.due < TODAY) ? `${pending.filter(p => p.due < TODAY).length} past due` : "", pending.some(p => p.due < TODAY))}
-    ${tile("Due in 90 days", expiring.length, expiring.some(e => e.date < TODAY) ? `${expiring.filter(e => e.date < TODAY).length} overdue` : "", expiring.some(e => e.date < TODAY))}
+  <div class="figs">
+    ${fig("PPM, 3 months", fmt(ppmNow), ppmPrev != null ? `${fmt(ppmPrev)} last month` : "")}
+    ${fig("On-time delivery, 3 months", pct(otdNow), otdPrev != null ? `${pct(otdPrev)} last month` : "")}
+    ${fig("Open SCARs", open.length, "")}
+    ${fig("SCARs late", late, late ? `oldest ${Math.max(...overdue.map(s => days(s.due[s.stage], TODAY)))} days` : "", late > 0)}
+    ${fig("PPAPs pending", pending.length, pastDue ? `${pastDue} past due` : "", pastDue > 0)}
+    ${fig("Due in 90 days", expiring.length, overdueDates ? `${overdueDates} overdue` : "", overdueDates > 0)}
   </div>
-  <div class="grid two gap-top">
-    <div class="card">
+  <div class="grid two">
+    <section>
       <h2>Needs attention, ${monthLabel(LATEST)}</h2>
-      ${attention.length ? `<table><thead><tr><th>Supplier</th><th>Commodity</th><th class="num">Score</th><th class="num">Change</th><th>Band</th><th>Weakest</th></tr></thead><tbody>
-        ${attention.map(c => `<tr class="link" data-sid="${c.supplier}"><td class="wrap">${esc(SUP[c.supplier].name)}<br><span class="hint">${esc(SUP[c.supplier].country)}</span></td>
-          <td>${esc(SUP[c.supplier].commodity)}</td><td class="num">${fmt(c.overall)}</td><td class="num">${c.change == null ? "N/A" : (c.change > 0 ? "+" : "") + fmt(c.change)}</td>
-          <td>${status(c.band)}</td><td>${driver(c)}</td></tr>`).join("")}</tbody></table>` : `<p class="quiet">Nothing needs attention.</p>`}
-    </div>
-    <div class="card">
+      ${attention.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Supplier</th><th class="n">Score</th><th class="n">Change</th><th>Band</th><th>Weakest</th></tr></thead><tbody>
+        ${attention.map(c => `<tr class="link" data-sid="${c.supplier}" tabindex="0"><td class="wrap">${esc(SUP[c.supplier].name)}<span class="sub">${esc(SUP[c.supplier].commodity)}, ${esc(SUP[c.supplier].country)}</span></td>
+          <td class="n">${fmt(c.overall)}</td><td class="n">${sign(c.change)}</td>
+          <td>${status(c.band)}</td><td>${driver(c)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="quiet">Nothing needs attention.</p>`}
+    </section>
+    <section>
       <h2>Certificates and audits, next 90 days</h2>
-      ${expiring.length ? `<table><thead><tr><th>Supplier</th><th>What</th><th>Date</th><th class="num">Days</th></tr></thead><tbody>
-        ${expiring.map(e => `<tr class="link" data-sid="${e.s.id}"><td class="wrap">${esc(e.s.name)} <span class="hint">(${e.s.criticality})</span></td><td>${esc(e.what)}</td><td>${e.date}</td><td class="num">${days(TODAY, e.date)}</td></tr>`).join("")}
-        </tbody></table>` : `<p class="quiet">Nothing due.</p>`}
-    </div>
-    <div class="card"><h2>PPM, rolling 3 months</h2><div id="c-ppm"></div></div>
-    <div class="card"><h2>On-time delivery, rolling 3 months</h2><div id="c-otd"></div></div>
+      ${expiring.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Supplier</th><th>What</th><th>Date</th><th class="n">Days</th></tr></thead><tbody>
+        ${expiring.map(e => `<tr class="link" data-sid="${e.s.id}" tabindex="0"><td class="wrap">${esc(e.s.name)}<span class="sub">Criticality ${e.s.criticality}</span></td><td class="wrap">${esc(e.what)}</td><td>${e.date}</td><td class="n">${days(TODAY, e.date)}</td></tr>`).join("")}
+        </tbody></table></div>` : `<p class="quiet">Nothing due.</p>`}
+    </section>
+    <section class="chart"><h2>PPM, rolling 3 months</h2><div id="c-ppm"></div></section>
+    <section class="chart"><h2>On-time delivery, rolling 3 months</h2><div id="c-otd"></div></section>
   </div>`;
   const last12 = MONTHS.slice(-12), idx = last12.map(m => MONTHS.indexOf(m));
-  lineChart($("#c-ppm"), last12, [{ name: "PPM", color: "var(--series-1)", values: idx.map(ppm) }], { fmt: v => fmt(v), min: 0 });
-  lineChart($("#c-otd"), last12, [{ name: "On-time delivery", color: "var(--series-1)", values: idx.map(otd) }], { fmt: v => pct(v), min: null });
-  document.querySelectorAll("tr.link").forEach(tr => tr.addEventListener("click", () => go("scorecard", tr.dataset.sid)));
+  lineChart($("#c-ppm"), last12, { name: "PPM", values: idx.map(ppm) }, { fmt: v => fmt(v), min: 0 });
+  lineChart($("#c-otd"), last12, { name: "On-time delivery", values: idx.map(otd) }, { fmt: v => pct(v), min: null });
+  linkRows();
 }
 
 /* ---------------------------------------------------------------- scorecard */
@@ -142,110 +150,109 @@ function renderScorecard() {
   const stageName = { containment: "Containment", root_cause: "Root cause", corrective_action: "Corrective action", effectiveness: "Effectiveness check", closed: "Closed" };
   const settings = D.meta.settings;
 
+  const openScars = scars.filter(x => x.status === "Open");
+  const lateScars = openScars.filter(x => x.due[x.stage] < TODAY);
+  const latePpaps = ppaps.filter(p => (p.status === "Requested" || p.status === "Under review") && p.due < TODAY);
+  const kpi = (label, a, b) => `<tr><td>${label}</td><td class="n">${a}</td><td class="n">${b}</td></tr>`;
   $("#main").innerHTML = `
-  <div class="card">
-    <div class="sc-head">
-      <div class="sc-id">
-        <h2 class="sc-name">${esc(s.name)}</h2>
-        <p class="hint flush">${esc(s.id)} · ${esc(s.country)} · ${esc(s.commodity)} · criticality ${s.criticality} · ${esc(s.status)} · owner ${esc(s.owner)}</p>
-        
-      </div>
-      <div class="tile sc-score"><div class="label">Overall score, ${monthLabel(LATEST)}</div>
-        <div class="value">${fmt(now.overall)}</div><div>${status(now.band)} <span class="delta">${now.change == null ? "" : (now.change > 0 ? "+" : "") + fmt(now.change) + " vs last month"}</span></div></div>
+  <div class="who">
+    <div>
+      <h1>${esc(s.name)}</h1>
+      <p>${esc(s.commodity)}, ${esc(s.country)}. Criticality ${s.criticality}, ${esc(s.status).toLowerCase()}. Owner ${esc(s.owner)}. ${esc(s.id)}</p>
     </div>
+    <div class="fg"><div class="l">Score, ${monthLabel(LATEST)}</div><div class="v">${fmt(now.overall)}</div>
+      <div class="d">${status(now.band)}${now.change == null ? "" : `, ${sign(now.change)} on last month`}</div></div>
   </div>
-  <div class="grid two gap-top">
-    <div class="card"><h2>Overall score, 24 months</h2><div id="c-overall"></div></div>
-    <div class="card"><h2>What drives the score</h2><p class="hint">Weights ${settings.weights.quality * 100} / ${settings.weights.delivery * 100} / ${settings.weights.responsiveness * 100} (placeholder)</p><div id="c-sub"></div></div>
-    <div class="card">
+  <div class="grid two">
+    <section class="chart"><h2>Score, 24 months</h2><div id="c-overall"></div></section>
+    <section>
       <h2>KPIs</h2>
-      <table><thead><tr><th>KPI</th><th class="num">${monthLabel(LATEST)}</th><th class="num">12-month avg</th></tr></thead><tbody>
-        <tr><td>PPM, rolling 3 months</td><td class="num">${fmt(now.ppm_3m)}</td><td class="num">${fmt(avg("ppm_3m"))}</td></tr>
-        <tr><td>Lot acceptance rate</td><td class="num">${pct(now.lot_acceptance)}</td><td class="num">${pct(avg("lot_acceptance"))}</td></tr>
-        <tr><td>On-time delivery, rolling 3 months</td><td class="num">${pct(now.otd_3m)}</td><td class="num">${pct(avg("otd_3m"))}</td></tr>
-        <tr><td>Quality score</td><td class="num">${fmt(now.quality)}</td><td class="num">${fmt(avg("quality"))}</td></tr>
-        <tr><td>Delivery score</td><td class="num">${fmt(now.delivery)}</td><td class="num">${fmt(avg("delivery"))}</td></tr>
-        <tr><td>Responsiveness score</td><td class="num">${fmt(now.responsiveness)}</td><td class="num">${fmt(avg("responsiveness"))}</td></tr>
-        <tr><td>NCs in the last 12 months</td><td class="num" colspan="2">${ncs12.length} (${ncs12.filter(x => x.repeat).length} repeat)</td></tr>
-      </tbody></table>
-    </div>
-    <div class="card">
-      <h2>Certificate and audits</h2>
-      <p class="hint">${esc(s.certificate)}, expires ${s.certificate_expiry} (${certDays < 0 ? "expired" : certDays + " days"}). Next surveillance audit ${s.next_audit}.</p>
-      ${audits.length ? `<table><thead><tr><th>Date</th><th>Type</th><th>Result</th><th class="num">Major</th><th class="num">Minor</th><th class="num">Obs.</th></tr></thead><tbody>
-        ${audits.map(a => `<tr><td>${a.date}</td><td>${a.type}</td><td>${a.result}</td><td class="num">${a.major}</td><td class="num">${a.minor}</td><td class="num">${a.observations}</td></tr>`).join("")}</tbody></table>` : `<p class="quiet">No audits recorded.</p>`}
-    </div>
-    <div class="card">
-      <h2>SCARs</h2><p class="hint">${scars.length ? `${scars.filter(x => x.status === "Open").length} open, ${scars.length} in 24 months` : "None in 24 months"}</p>
-      ${scars.length ? `<table><thead><tr><th>SCAR</th><th>Defect</th><th>Issued</th><th>Stage</th><th>Stage due</th><th class="num">Days late</th></tr></thead><tbody>
-        ${[...scars.filter(x => x.status === "Open"), ...scars.filter(x => x.status !== "Open")].map(x => {
+      <div class="scroll" tabindex="0"><table><thead><tr><th>KPI</th><th class="n">${monthLabel(LATEST)}</th><th class="n">12-month average</th></tr></thead><tbody>
+        ${kpi("PPM, rolling 3 months", fmt(now.ppm_3m), fmt(avg("ppm_3m")))}
+        ${kpi("Lot acceptance rate", pct(now.lot_acceptance), pct(avg("lot_acceptance")))}
+        ${kpi("On-time delivery, rolling 3 months", pct(now.otd_3m), pct(avg("otd_3m")))}
+        ${kpi("NCs in the last 12 months", ncs12.length, `${ncs12.filter(x => x.repeat).length} repeat`)}
+      </tbody></table></div>
+    </section>
+  </div>
+  <section class="chart gap"><h2>What drives the score</h2><p class="note">Weights ${settings.weights.quality * 100} / ${settings.weights.delivery * 100} / ${settings.weights.responsiveness * 100}, <span class="warn">placeholders</span></p>
+    <div class="grid three"><div id="c-q"></div><div id="c-d"></div><div id="c-r"></div></div></section>
+  <div class="grid gap">
+    <section>
+      <h2>SCARs${lateScars.length ? DOT : ""}</h2><p class="note">${scars.length ? `${openScars.length} open${lateScars.length ? `, ${lateScars.length} late` : ""}, ${scars.length} in 24 months` : "None in 24 months"}</p>
+      ${scars.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>SCAR</th><th>Defect</th><th>Issued</th><th>Stage</th><th>Stage due</th><th class="n">Days late</th></tr></thead><tbody>
+        ${[...openScars, ...scars.filter(x => x.status !== "Open")].map(x => {
           const late = x.status === "Open" ? Math.max(0, days(x.due[x.stage], TODAY)) : null;
-          return `<tr><td>${x.id}</td><td>${esc(x.category)}</td><td>${x.issued}</td><td>${stageName[x.stage]}</td><td>${x.status === "Open" ? x.due[x.stage] : x.closed}</td><td class="num">${late == null ? "" : late || "on time"}</td></tr>`;
-        }).join("")}</tbody></table>` : `<p class="empty">No SCARs issued.</p>`}
-    </div>
-    <div class="card">
-      <h2>PPAP status by part</h2>
-      ${ppaps.length ? `<table><thead><tr><th>Part</th><th>Reason</th><th>Status</th><th>Due</th><th>Submitted</th><th>Blocks</th></tr></thead><tbody>
-        ${ppaps.map(p => `<tr><td>${p.part}</td><td>${p.reason}</td><td>${p.status}</td><td>${p.due}</td><td>${p.submitted || "N/A"}</td><td>${esc(p.blocks || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="quiet">No PPAPs in 24 months.</p>`}
-    </div>
+          return `<tr><td>${x.id}</td><td>${esc(x.category)}</td><td>${x.issued}</td><td>${stageName[x.stage]}</td><td>${x.status === "Open" ? x.due[x.stage] : x.closed}</td><td class="n">${late == null ? NA : late || "On time"}</td></tr>`;
+        }).join("")}</tbody></table></div>` : `<p class="quiet">No SCARs issued.</p>`}
+    </section>
+    <section>
+      <h2>PPAP status by part${latePpaps.length ? DOT : ""}</h2>
+      ${ppaps.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Part</th><th>Reason</th><th>Status</th><th>Due</th><th>Submitted</th><th>Blocks</th></tr></thead><tbody>
+        ${ppaps.map(p => `<tr><td>${p.part}</td><td>${p.reason}</td><td>${p.status}</td><td>${p.due}</td><td>${p.submitted || NA}</td><td class="wrap">${p.blocks ? esc(p.blocks) : NA}</td></tr>`).join("")}</tbody></table></div>` : `<p class="quiet">No PPAPs in 24 months.</p>`}
+    </section>
+    <section>
+      <h2>Certificate and audits${certDays < 0 || s.next_audit < TODAY ? DOT : ""}</h2>
+      <p class="note">${esc(s.certificate)}, expires ${s.certificate_expiry} (${certDays < 0 ? "expired" : certDays + " days"}). Next surveillance audit ${s.next_audit}${s.next_audit < TODAY ? `, ${days(s.next_audit, TODAY)} days overdue` : ""}.</p>
+      ${audits.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Date</th><th>Type</th><th>Result</th><th class="n">Major</th><th class="n">Minor</th><th class="n">Observations</th></tr></thead><tbody>
+        ${audits.map(a => `<tr><td>${a.date}</td><td>${a.type}</td><td>${a.result}</td><td class="n">${a.major}</td><td class="n">${a.minor}</td><td class="n">${a.observations}</td></tr>`).join("")}</tbody></table></div>` : `<p class="quiet">No audits recorded.</p>`}
+    </section>
   </div>`;
   const ms = cards.map(c => c.month);
-  lineChart($("#c-overall"), ms, [{ name: "Overall", color: "var(--series-1)", values: cards.map(c => c.overall) }],
+  lineChart($("#c-overall"), ms, { name: "Score", values: cards.map(c => c.overall) },
     { fmt: v => fmt(v), min: 0, max: 100, rules: [settings.bands.green, settings.bands.amber], band: v => status(bandOf(v)) });
-  lineChart($("#c-sub"), ms, [
-    { name: "Quality", color: "var(--series-1)", values: cards.map(c => c.quality) },
-    { name: "Delivery", color: "var(--series-2)", values: cards.map(c => c.delivery) },
-    { name: "Responsiveness", color: "var(--series-3)", values: cards.map(c => c.responsiveness) },
-  ], { fmt: v => fmt(v), min: 0, max: 100, legend: true });
+  // three small charts on one scale instead of three colours on one chart: each line is named by its title
+  [["c-q", "Quality", "quality"], ["c-d", "Delivery", "delivery"], ["c-r", "Responsiveness", "responsiveness"]].forEach(([id, name, k]) =>
+    lineChart($("#" + id), ms, { name, values: cards.map(c => c[k]) }, { fmt: v => fmt(v), min: 0, max: 100, title: `${name}, ${fmt(now[k])}`, h: 130 }));
 }
 
 /* ---------------------------------------------------------------- line chart */
-function lineChart(el, months, series, o) {
-  const W = el.clientWidth || 480, H = 200, m = { t: 10, r: series.length > 1 ? 104 : (o.rules ? 64 : 28), b: 24, l: 44 };
-  const all = series.flatMap(s => s.values).filter(v => v != null);
+// One series, one quiet line (Plutus Holdings). Crosshair and tooltip on a real pointer, a table view for everyone.
+function lineChart(el, months, ser, o) {
+  const W = el.clientWidth || 480, H = o.h || 200, m = { t: 10, r: o.rules ? 64 : 24, b: 24, l: 44 };
+  const all = ser.values.filter(v => v != null);
   let lo = o.min ?? Math.min(...all), hi = o.max ?? Math.max(...all);
   if (o.min == null) { const pad = (hi - lo) * 0.25 || 0.01; lo -= pad; hi += pad; }
   else if (o.max == null) hi = hi * 1.15 || 1;
   const x = i => m.l + (W - m.l - m.r) * (months.length === 1 ? 0.5 : i / (months.length - 1));
   const y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo));
-  const ticks = [0, 0.5, 1].map(t => lo + (hi - lo) * t);
   const step = Math.ceil(months.length / Math.max(2, Math.floor((W - m.l - m.r) / 64)));
-  let svg = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(series.map(s => s.name).join(", "))} by month">`;
-  ticks.forEach(t => svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${o.fmt(t)}</text>`);
-  (o.rules || []).forEach(r => svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(r)}" y2="${y(r)}" stroke="var(--text-secondary)" stroke-dasharray="3 4" opacity=".6"/><text x="${W - m.r + 6}" y="${y(r) + 4}">${r === D.meta.settings.bands.green ? "green " : "amber "}${r}</text>`);
-  months.forEach((mo, i) => { if (i % step === (months.length - 1) % step) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${monthLabel(mo)}</text>`; });
-  series.forEach(s => {
-    const d = s.values.map((v, i) => v == null ? "" : `${i && s.values[i - 1] != null ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-  });
-  if (series.length > 1) {   // direct labels at line ends, nudged apart
-    const ends = series.map(s => ({ s, yy: y(s.values[s.values.length - 1]) })).sort((a, b) => a.yy - b.yy);
-    for (let i = 1; i < ends.length; i++) if (ends[i].yy - ends[i - 1].yy < 13) ends[i].yy = ends[i - 1].yy + 13;
-    ends.forEach(e => svg += `<text x="${W - m.r + 6}" y="${e.yy + 4}" class="end-label">${esc(e.s.name)}</text>`);
-  }
-  svg += `<line class="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" opacity="0" />`;
-  series.forEach((s, k) => svg += `<circle class="dot${k}" r="4" fill="${s.color}" stroke="var(--surface-1)" stroke-width="2" opacity="0"/>`);
-  svg += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/></svg>`;
-  el.innerHTML = (o.legend ? `<div class="legend">${series.map(s => `<span class="key s${series.indexOf(s) + 1}">${esc(s.name)}</span>`).join("")}</div>` : "") + svg +
-    `<button class="toggle">Table</button><div class="tbl" hidden></div>`;
-  const root = el.querySelector("svg"), tip = $("#tip"), xh = root.querySelector(".xh");
-  root.querySelector("rect").addEventListener("mousemove", ev => {
+  let svg = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(ser.name)} by month, ${monthLabel(months[0])} to ${monthLabel(months[months.length - 1])}">`;
+  [0.5, 1].forEach(t => { const v = lo + (hi - lo) * t; svg += `<line class="grid-l" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${o.fmt(v)}</text>`; });
+  svg += `<line class="base" x1="${m.l}" x2="${W - m.r}" y1="${y(lo)}" y2="${y(lo)}"/><text x="${m.l - 8}" y="${y(lo) + 4}" text-anchor="end">${o.fmt(lo)}</text>`;
+  (o.rules || []).forEach(r => svg += `<line class="rule" x1="${m.l}" x2="${W - m.r}" y1="${y(r)}" y2="${y(r)}"/><text x="${W - m.r + 8}" y="${y(r) + 4}">${r === D.meta.settings.bands.green ? "Green " : "Amber "}${r}</text>`);
+  months.forEach((mo, i) => { if (i % step === (months.length - 1) % step) svg += `<text x="${x(i)}" y="${H - 4}" text-anchor="middle">${monthLabel(mo)}</text>`; });
+  const d = ser.values.map((v, i) => v == null ? "" : `${i && ser.values[i - 1] != null ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  svg += `<path class="ln" d="${d}"/>`;
+  const li = ser.values.length - 1;
+  if (ser.values[li] != null) svg += `<circle class="pt" cx="${x(li)}" cy="${y(ser.values[li])}" r="3.5"/>`;   // today
+  svg += `<line class="xh" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/><circle class="pt hov" r="4" visibility="hidden"/>`;
+  svg += `<rect class="hit" x="${m.l - 8}" y="0" width="${W - m.l - m.r + 16}" height="${H}"/></svg>`;
+  el.innerHTML = (o.title ? `<h3>${esc(o.title)}</h3>` : "") + svg + `<button type="button" class="toggle" aria-expanded="false">Table</button><div class="tbl" hidden></div>`;
+  const root = el.querySelector("svg"), tip = $("#tip"), xh = root.querySelector(".xh"), hv = root.querySelector(".hov"), hit = root.querySelector(".hit");
+  hit.addEventListener("pointermove", ev => {
+    if (ev.pointerType !== "mouse") return;
     const r = root.getBoundingClientRect(), px = ev.clientX - r.left;
-    const i = Math.max(0, Math.min(months.length - 1, Math.round((px - m.l) / ((W - m.l - m.r) / (months.length - 1 || 1)))));
-    xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("opacity", ".5");
-    series.forEach((s, k) => { const c = root.querySelector(".dot" + k); const v = s.values[i];
-      if (v == null) c.setAttribute("opacity", 0); else { c.setAttribute("cx", x(i)); c.setAttribute("cy", y(v)); c.setAttribute("opacity", 1); } });
-    tip.innerHTML = `<b>${monthLabel(months[i])}</b><br>` + series.map(s => `${esc(s.name)}: ${o.fmt(s.values[i])}`).join("<br>") +
-      (o.band && series[0].values[i] != null ? `<br>${o.band(series[0].values[i])}` : "");
-    tip.style.display = "block"; tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY - 10) + "px";
+    const i = Math.max(0, Math.min(li, Math.round((px - m.l) / ((W - m.l - m.r) / (li || 1)))));
+    const v = ser.values[i];
+    xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+    if (v == null) hv.setAttribute("visibility", "hidden"); else { hv.setAttribute("cx", x(i)); hv.setAttribute("cy", y(v)); hv.setAttribute("visibility", "visible"); }
+    tip.innerHTML = `<b>${monthLabel(months[i])}</b><br>${esc(ser.name)} ${o.fmt(v)}` + (o.band && v != null ? `<br>${o.band(v)}` : "");
+    tip.hidden = false; tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY - 10) + "px";
   });
-  root.querySelector("rect").addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("opacity", 0);
-    series.forEach((s, k) => root.querySelector(".dot" + k).setAttribute("opacity", 0)); });
+  hit.addEventListener("pointerleave", () => { tip.hidden = true; xh.setAttribute("visibility", "hidden"); hv.setAttribute("visibility", "hidden"); });
   const btn = el.querySelector(".toggle"), tbl = el.querySelector(".tbl");
   btn.addEventListener("click", () => {
-    tbl.hidden = !tbl.hidden; btn.textContent = tbl.hidden ? "Table" : "Hide table";
-    tbl.innerHTML = `<table><thead><tr><th>Month</th>${series.map(s => `<th class="num">${esc(s.name)}</th>`).join("")}</tr></thead><tbody>${
-      months.map((mo, i) => `<tr><td>${monthLabel(mo)}</td>${series.map(s => `<td class="num">${o.fmt(s.values[i])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    tbl.hidden = !tbl.hidden; btn.textContent = tbl.hidden ? "Table" : "Hide table"; btn.setAttribute("aria-expanded", String(!tbl.hidden));
+    tbl.innerHTML = `<table><thead><tr><th>Month</th><th class="n">${esc(ser.name)}</th></tr></thead><tbody>${
+      months.map((mo, i) => `<tr><td>${monthLabel(mo)}</td><td class="n">${o.fmt(ser.values[i])}</td></tr>`).join("")}</tbody></table>`;
+  });
+}
+
+function linkRows() {
+  document.querySelectorAll("tr.link").forEach(tr => {
+    tr.addEventListener("click", () => go("scorecard", tr.dataset.sid));
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") go("scorecard", tr.dataset.sid); });
   });
 }
 
