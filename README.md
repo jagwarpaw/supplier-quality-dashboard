@@ -55,4 +55,5 @@ Each build: Step 0 check and plan, Remi's OK, one pull request with a rollback, 
 4. PPAP tracker.
 5. Ranking and Pareto.
 6. Changes from the domain expert's discovery call (definition v0.2).
-7. Optional: a monthly supplier review drafted by Claude, approved by a person.
+7. A monthly supplier review drafted by Claude, approved by a person.
+8. Fixes and clean-up, scope set closer to the time.
